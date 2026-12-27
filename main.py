@@ -8,6 +8,8 @@ Standard library only; no network, no input files, deterministic.
 """
 
 import os
+import re
+import tempfile
 from pathlib import Path
 
 # Song title plus the personal detail: the replay reflex, not a review.
@@ -30,6 +32,10 @@ def validate(line: str) -> str:
         raise ValueError("entry line must be a single line")
     if len(line) > MAX_CHARS:
         raise ValueError(f"entry line is {len(line)} chars, max {MAX_CHARS}")
+    if "```" in line:
+        raise ValueError("entry line must not be a code block")
+    if re.search(r"https?://|www\.|@\w", line):
+        raise ValueError("entry line must not carry links or handles")
     line.encode("utf-8")  # gate requires UTF-8 text
     return line
 
@@ -40,11 +46,24 @@ def output_path() -> Path:
     return Path(base) / "entry.txt"
 
 
-def main() -> None:
-    line = validate(LINE)
-    path = output_path()
+def write_entry(line: str, path: Path) -> None:
+    """Write atomically so a partial file can never be graded."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(line + "\n", encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".entry-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def main() -> None:
+    write_entry(validate(LINE), output_path())
 
 
 if __name__ == "__main__":
