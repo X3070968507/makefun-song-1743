@@ -13,10 +13,12 @@ import tempfile
 from pathlib import Path
 
 # Song title plus the personal detail: the replay reflex, not a review.
+# The concrete habit (staying on the bus past the stop) is the detail
+# that makes the loop this listener's own.
 LINE = (
     "“Holocene” by Bon Iver — three winters of night buses, and that "
-    "falsetto “and at once I knew” still makes me miss my stop on "
-    "purpose just to hear it land."
+    "falsetto “and at once I knew” still talks me into riding one stop "
+    "past mine just to hear it land."
 )
 
 MAX_CHARS = 200
@@ -62,8 +64,18 @@ def write_entry(line: str, path: Path) -> None:
         raise
 
 
-def main() -> None:
-    write_entry(validate(LINE), output_path())
+def main(argv: list[str] | None = None) -> None:
+    import sys
+
+    args = sys.argv[1:] if argv is None else argv
+    line = validate(LINE)
+    if args == ["--check"]:
+        # Local gate check without touching the output folder.
+        print(f"{len(line)}/{MAX_CHARS} chars, one line, UTF-8: {line}")
+        return
+    if args:
+        raise SystemExit(f"usage: main.py [--check], got {args!r}")
+    write_entry(line, output_path())
 
 
 if __name__ == "__main__":
