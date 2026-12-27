@@ -55,6 +55,7 @@ def write_entry(line: str, path: Path) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(line + "\n")
+        os.chmod(tmp, 0o644)  # mkstemp creates 0600; grader must read entry.txt
         os.replace(tmp, path)
     except BaseException:
         try:
